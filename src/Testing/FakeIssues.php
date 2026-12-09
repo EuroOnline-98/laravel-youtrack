@@ -51,6 +51,9 @@ final class FakeIssues extends Issues
     /** @var list<array{type: LinkType, source: string, target: string}> source = the outward end ("parent for"). */
     private array $relations = [];
 
+    /** @var array<string, array{name: string, values: list<string>}> Selectable values by lower-case field name. */
+    private array $fieldValueLists = [];
+
     /** @var array<string, int> Highest issue number per project short name. */
     private array $counters = [];
 
@@ -286,6 +289,37 @@ final class FakeIssues extends Issues
         $this->fake->record('download', ['attachment' => $attachment->id, 'name' => $attachment->name, 'mode' => 'stream']);
 
         return Utils::streamFor($contents);
+    }
+
+    /**
+     * The values registered with FakeYouTrack::withFieldValues(), whatever the issue.
+     *
+     * @return list<string>
+     */
+    public function fieldValues(string $id, string $field): array
+    {
+        $key = $this->locate($id);
+        $this->fake->record('fieldValues', ['id' => $this->issues[$key]['idReadable'], 'field' => $field]);
+
+        $list = $this->fieldValueLists[mb_strtolower($field)] ?? null;
+
+        if ($list === null) {
+            $known = implode("', '", array_column($this->fieldValueLists, 'name'));
+
+            throw new YouTrackException("Issue {$id} has no field '{$field}' with a list of values in the fake. Register it with withFieldValues(); known: '{$known}'.");
+        }
+
+        return $list['values'];
+    }
+
+    /**
+     * Register the values a field can take, without recording a call.
+     *
+     * @param  list<string>  $values
+     */
+    public function seedFieldValues(string $field, array $values): void
+    {
+        $this->fieldValueLists[mb_strtolower($field)] = ['name' => $field, 'values' => array_values($values)];
     }
 
     /**

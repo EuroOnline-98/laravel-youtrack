@@ -129,6 +129,9 @@ YouTrack::issues()->links('SUP-2');                                        // Co
 YouTrack::issues()->unlink('SUP-2', 'relates to', 'SUP-7');
 YouTrack::issues()->linkTypes();                                           // the phrases your YouTrack understands
 
+// The values a custom field can take (enum, state, version, build fields)
+YouTrack::issues()->fieldValues('SUP-123', 'Customer status');             // ['Accepted', 'Submitted', ...]
+
 // Projects
 YouTrack::projects()->all();
 YouTrack::projects()->find('SUP');
@@ -159,6 +162,13 @@ Notes on links:
 - The phrase says how the issue you link *from* relates to the other one, as written in YouTrack: `link('SUP-2', 'subtask of', 'SUP-1')` makes SUP-2 a subtask of SUP-1, `link('SUP-1', 'parent for', 'SUP-2')` does the same from the other side. The default phrases are `relates to`, `depends on` / `is required for`, `duplicates` / `is duplicated by` and `subtask of` / `parent for`. Matching ignores case. Your instance may use other (e.g. localized) phrases; `linkTypes()` lists them, and an unknown phrase fails with the list of available ones.
 - Each `Link` reads as "<this issue> `label` `key`": `subtask of SUP-1`. `direction` is `OUTWARD`, `INWARD` or `BOTH` (undirected types).
 - `link()` and `unlink()` need the "Link Issue" permission, and one extra request to look up the link types (and one for the target's id when you pass a readable id like `SUP-1`).
+
+Notes on `fieldValues()`:
+
+- It answers "which values may I send for this field?" so you can check a value before `update()` or `changeState()`; YouTrack rejects an unknown value with HTTP 400. The names come back in the order YouTrack shows them, and the field name is matched case-insensitively.
+- It needs only permission to read the issue, but it needs an existing issue: it cannot tell you the values before the first issue of a project is created. Fields without a list of values (text, date, number) and unknown fields fail with a `YouTrackException` that names the fields the issue has.
+- Verified against a live YouTrack for enum, state, version (multi-value) and build fields. Each field has its own list: `Affected versions` and `Fixed in build` can hold different values.
+- It cannot add a value: creating a value in the field's list is an administrator task (the integration user gets HTTP 403).
 
 You can also inject `E98\YouTrack\YouTrackClient` instead of using the facade.
 
@@ -216,6 +226,8 @@ YouTrack::fake()
 Assertions: `assertIssueCreated()` (array or closure), `assertIssueCreatedTimes()`, `assertNoIssueCreated()`, `assertCommented()`, `assertNothingCommented()`, `assertStateChanged()`, `assertUpdated()`, `assertCommandSent()`, `assertAttached()`, `assertAttachmentDownloaded()`, `assertAttachmentDeleted()`, `assertDeleted()` and `assertNothingSent()` (reads count as well). Files can be seeded with `withAttachment('SUP-12', 'trace.log', 'contents')`; files attached through the fake can be listed and downloaded again.
 
 Tags and watchers: seed with `withTag('Bug')`, `withTagOn('SUP-12', 'Bug')` and `withWatcher('SUP-12', 'anna')`, and assert with `assertTagged()`, `assertUntagged()`, `assertTagCreated()`, `assertWatcherAdded()` and `assertWatcherRemoved()`. A tag has to be registered with `withTag()` (or created with `create: true`), like in YouTrack.
+
+Field values: `withFieldValues('Customer status', ['Submitted', 'Clarify'])` registers what `fieldValues()` returns for any issue of the fake; a field you did not register fails with a hint, so a missing setup is visible. The fake does not reject values outside the list when you update an issue.
 
 Links: seed with `withLink('SUP-2', 'subtask of', 'SUP-1')` (both issues must exist in the fake) and assert with `assertLinked('SUP-2', 'subtask of', 'SUP-1')` and `assertUnlinked()`. The fake knows the four default link types. `recorded('comment')` returns the raw calls if you need your own checks.
 

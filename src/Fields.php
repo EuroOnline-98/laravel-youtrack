@@ -19,7 +19,9 @@ final class Fields
         . 'reporter(id,login,fullName),'
         . 'customFields($type,id,name,value($type,id,name,login,fullName,text,presentation,minutes))';
 
-    public const COMMENT = 'id,text,created,updated,author(id,login,fullName)';
+    public const FIELD_VALUES = 'id,name,$type,projectCustomField(id,field(name),bundle(id,$type,values(id,name)))';
+
+    public const COMMENT ='id,text,created,updated,author(id,login,fullName)';
 
     public const LINK_TYPE = 'id,name,localizedName,sourceToTarget,targetToSource,directed,aggregation';
 

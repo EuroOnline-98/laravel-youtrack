@@ -135,6 +135,47 @@ class Issues
     }
 
     /**
+     * The values a custom field of this issue can take, in the order YouTrack shows them:
+     *
+     *     YouTrack::issues()->fieldValues('SUP-1', 'Ügyfél státusz');
+     *     // ['Befogadva', 'Beküldött', 'Folyamatban', ...]
+     *
+     * Works for fields backed by a list of values: enum, state, version and build fields. The name is matched
+     * case-insensitively. It needs only permission to read the issue, but the issue has to exist, so it cannot
+     * answer before an issue is created. Use it to check a value before update() or changeState(): YouTrack
+     * rejects an unknown one with HTTP 400.
+     *
+     * @return list<string>
+     *
+     * @throws YouTrackException When the issue has no such field or the field has no list of values (text, date, number).
+     */
+    public function fieldValues(string $id, string $field): array
+    {
+        $fields = (array) $this->client->get('issues/' . rawurlencode($id) . '/customFields', ['fields' => Fields::FIELD_VALUES]);
+        $needle = mb_strtolower($field);
+
+        foreach ($fields as $entry) {
+            if (mb_strtolower((string) ($entry['name'] ?? '')) !== $needle) {
+                continue;
+            }
+
+            $values = $entry['projectCustomField']['bundle']['values'] ?? null;
+            if (! is_array($values)) {
+                throw new YouTrackException("Field '{$entry['name']}' of {$id} has no list of predefined values.");
+            }
+
+            return array_values(array_map(
+                static fn (array $value): string => (string) ($value['name'] ?? ''),
+                array_filter($values, static fn (mixed $value): bool => is_array($value) && isset($value['name'])),
+            ));
+        }
+
+        $available = implode("', '", array_filter(array_map(static fn (array $f): string => (string) ($f['name'] ?? ''), $fields)));
+
+        throw new YouTrackException("Issue {$id} has no field '{$field}'. Available: '{$available}'.");
+    }
+
+    /**
      * @return Collection<int, Comment>
      */
     public function comments(string $id, int $limit = 100, int $skip = 0): Collection

@@ -177,6 +177,20 @@ final class FakeYouTrack extends YouTrackClient
         return $this;
     }
 
+    /**
+     * The values a custom field can take, as returned by Issues::fieldValues() for any issue.
+     *
+     *     $fake->withFieldValues('Ügyfél státusz', ['Beküldött', 'Tisztázandó']);
+     *
+     * @param  list<string>  $values
+     */
+    public function withFieldValues(string $field, array $values): self
+    {
+        $this->fakeIssues->seedFieldValues($field, $values);
+
+        return $this;
+    }
+
     public function withProject(string $shortName, ?string $name = null): self
     {
         $this->fakeProjects->register($shortName, $name);
@@ -250,7 +264,7 @@ final class FakeYouTrack extends YouTrackClient
 
     /**
      * The recorded calls (type: create, get, search, update, delete, comments, comment, command, attach,
-     * attachments, deleteAttachment, download, tags, addTag, removeTag, listTags, createTag, watchers,
+     * attachments, deleteAttachment, download, fieldValues, tags, addTag, removeTag, listTags, createTag, watchers,
      * addWatcher, removeWatcher, linkTypes, links, link, unlink).
      *
      * @return list<array<string, mixed>> The data of each call, in the order they happened.
