@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.0 - 2026-12-09
+
+Selectable values of custom fields.
+
+### Added
+
+- `issues()->fieldValues($issue, $field)`: the values a custom field of an issue can take (enum, state, version and build fields), in YouTrack's order. Needs only permission to read the issue; fields without a value list fail with a `YouTrackException`.
+- Fake: `withFieldValues($field, $values)` and the recorded call `fieldValues`.
+
+### Notes
+
+- The request (`issues/{id}/customFields` with `projectCustomField.bundle.values`) was read live from enum, state, version and build fields, with the field name in a different case, for a field without a value list and for an unknown field. The admin endpoint `admin/projects/{id}/customFields` did not return that field and is not used.
+
 ## 0.3.0 - 2026-11-19
 
 Attachments, tags, watchers and issue links, all supported by `YouTrack::fake()`.
